@@ -33,14 +33,14 @@ python run.py
 
 ### Windows 7 x64 (offline setup)
 
-This project includes Python 3.8.10 x64 and pinned offline wheels for the legacy Windows 7 setup. Extract the complete project folder to the PC, then run:
+The Windows 7 setup uses Python 3.8.10 x64 and pinned offline wheels. The large installer and wheel files are not included in this GitHub source snapshot. Before using the offline installer, obtain the matching Windows 7 assets described in [MANUAL_LIBRARY_DOWNLOADS.md](MANUAL_LIBRARY_DOWNLOADS.md) and place them under `downloads/` with the documented filenames. Then extract the project folder and run:
 
 ```bat
 install_windows.bat
 .venv\Scripts\python.exe run.py
 ```
 
-For development dependencies and tests, use `install_windows.bat --dev`, then `.venv\Scripts\python.exe -m pytest`. Windows 7 may require Microsoft's KB2533623 update. The installer verifies the bundled Python installer checksum and creates the virtual environment without downloading packages.
+For development dependencies and tests, use `install_windows.bat --dev`, then `.venv\Scripts\python.exe -m pytest`. Windows 7 may require Microsoft's KB2533623 update. The installer verifies the Python installer checksum and creates the virtual environment without downloading packages once all required assets are present.
 
 Windows 7 and Python 3.8 are unsupported legacy platforms and no longer receive security updates. Use this setup only on a trusted local network. The Windows 7 flow has not been validated on every Windows 7 device or browser.
 
@@ -133,6 +133,6 @@ New-NetFirewallRule -DisplayName "LocalShare 8765" -Direction Inbound -Action Al
 backend/      FastAPI application, services, database, and tests
 frontend/     Dashboard, styles, JavaScript, and PWA shell
 android/      Native Android client source
-downloads/    Offline Python installers and Windows wheelhouses
+downloads/    Offline setup instructions and checksums; binary packages are distributed separately
 run.py        Cross-platform backend launcher
 ```
