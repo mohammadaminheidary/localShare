@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#f5f7fa" />
+    <meta name="description" content="LocalShare — انتقال فایل در شبکه محلی، بدون اینترنت" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="/static/assets/icons/localshare-192.png" />
+    <link rel="icon" href="/static/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="preload" href="/static/assets/fonts/Vazirmatn-Variable.woff2" as="font" type="font/woff2" crossorigin />
+    <title>LocalShare | داشبورد</title>
+    <link rel="stylesheet" href="/static/css/app.css" />
+    <script type="module" src="/static/js/app.js"></script>
+  </head>
+  <body>
+    <section class="pwa-pairing-gate" id="pwa-pairing-gate" hidden aria-labelledby="pwa-pairing-title">
+      <div class="pwa-pairing-card">
+        <div class="pwa-pairing-brand"><span class="brand-mark" aria-hidden="true">↔</span><strong>LocalShare</strong></div>
+        <h1 id="pwa-pairing-title" data-i18n="pairGateTitle">اتصال این دستگاه</h1>
+        <p data-i18n="pairGateHint">برای دسترسی به فایل‌ها، این مرورگر را با تأیید رایانهٔ LocalShare جفت کنید.</p>
+        <div class="pairing-status" id="pwa-pairing-status" role="status" aria-live="polite"><strong data-i18n="pairNotConnected">این دستگاه هنوز جفت نشده است</strong><span data-i18n="pairManualHint">در صفحهٔ دستگاه‌ها در داشبورد رایانه، QR جفت‌سازی بسازید.</span></div>
+        <div id="pwa-pair-form">
+          <label class="pairing-data-label" for="pwa-pairing-data" data-i18n="pairDataLabel">کد QR یا دادهٔ جفت‌سازی</label>
+          <textarea id="pwa-pairing-data" rows="4" dir="ltr" autocomplete="off" autocapitalize="off" spellcheck="false" data-i18n-placeholder="pairDataPlaceholder" placeholder="Paste the LocalShare pairing JSON"></textarea>
+          <p class="pairing-camera-note" data-i18n="pairCameraNote">اسکن QR فقط در مرورگر امن و سازگار با دوربین در دسترس است. در HTTP محلی، payload را دستی وارد کنید.</p>
+          <video id="pwa-pair-camera" playsinline muted hidden></video>
+          <div class="pwa-pair-actions">
+            <button class="primary-button" id="pwa-pair-start" type="button" data-i18n="pairStart">شروع جفت‌سازی</button>
+            <button class="secondary-button" id="pwa-pair-scan" type="button" data-i18n="pairScan">اسکن QR</button>
+            <button class="secondary-button" id="pwa-pair-cancel" type="button" hidden data-i18n="pairCancel">لغو انتظار</button>
+          </div>
+        </div>
+        <div id="pwa-paired-session" hidden>
+          <div class="pwa-device-details"><span data-i18n="pairDeviceName">نام دستگاه</span><strong id="pwa-paired-device-name"></strong><span data-i18n="pairDeviceId">شناسهٔ دستگاه</span><code id="pwa-paired-device-id" dir="ltr"></code><span data-i18n="pairAuthStatus">وضعیت مجوز</span><strong data-i18n="pairApproved">جفت و مجاز</strong></div>
+          <button class="secondary-button" id="pwa-device-disconnect" type="button" data-i18n="pairDisconnect">قطع اتصال این نشست</button>
+        </div>
+      </div>
+    </section>
+    <aside class="pwa-session-banner" id="pwa-session-banner" hidden><span data-i18n="pairSessionAs">این نشست به‌عنوان دستگاه مجاز متصل است:</span><strong id="pwa-session-name"></strong><code id="pwa-session-id" dir="ltr"></code><button class="text-button" id="pwa-session-disconnect" type="button" data-i18n="pairDisconnect">قطع اتصال این نشست</button></aside>
+    <div class="app-shell" id="app-shell">
+      <aside class="sidebar" aria-label="ناوبری اصلی">
+        <a class="brand" href="#overview" aria-label="LocalShare">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 32 32" fill="none"><path d="M9 11.5h13.5a4.5 4.5 0 0 1 0 9H20M23 8l4 3.5-4 3.5M23 20.5H9.5a4.5 4.5 0 0 1 0-9H12M9 24l-4-3.5 4-3.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </span>
+          <span><strong>LocalShare</strong><small data-i18n="tagline">انتقال فایل، بدون اینترنت</small></span>
+        </a>
+        <div class="nav-caption" data-i18n="workspace">فضای کار</div>
+        <nav class="side-nav">
+          <button class="nav-item is-active" data-page="overview"><span class="nav-icon">⌂</span><span data-i18n="navOverview">نمای کلی</span></button>
+          <button class="nav-item" data-page="files"><span class="nav-icon">▤</span><span data-i18n="navFiles">فایل‌ها</span><span id="nav-file-count" class="nav-count">—</span></button>
+          <button class="nav-item" data-page="transfers"><span class="nav-icon">⇄</span><span data-i18n="navTransfers">انتقال‌ها</span></button>
+          <button class="nav-item" data-page="devices"><span class="nav-icon">▣</span><span data-i18n="navDevices">دستگاه‌ها</span></button>
+        </nav>
+        <div class="nav-caption nav-caption-lower" data-i18n="preferences">ترجیحات</div>
+        <nav class="side-nav"><button class="nav-item" data-page="settings"><span class="nav-icon">⚙</span><span data-i18n="navSettings">تنظیمات</span></button></nav>
+        <div class="sidebar-bottom">
+          <div class="local-card"><span class="local-indicator"></span><div><strong data-i18n="localMode">حالت شبکه محلی</strong><small data-i18n="noCloud">بدون نیاز به فضای ابری</small></div></div>
+          <div class="sidebar-version">LocalShare <span>v0.1</span></div>
+        </div>
+      </aside>
+
+      <main class="main-area">
+        <header class="topbar">
+          <div class="mobile-brand"><span class="brand-mark small-mark">⇄</span><strong>LocalShare</strong></div>
+          <div class="breadcrumbs"><span data-i18n="navOverview" id="breadcrumb-title">نمای کلی</span><span class="crumb-dot">/</span><span class="crumb-current" id="breadcrumb-current" data-i18n="dashboard">داشبورد</span></div>
+          <div class="topbar-actions">
+            <label class="top-search"><span aria-hidden="true">⌕</span><input id="global-search" type="search" placeholder="جست‌وجو در فایل‌ها" data-i18n-placeholder="searchPlaceholder" /><kbd>⌘ K</kbd></label>
+            <button class="icon-button install-button" id="install-app" data-i18n="installApp" data-i18n-aria-label="installApp" aria-label="نصب LocalShare" hidden>نصب</button>
+            <button class="icon-button" id="theme-toggle" aria-label="تغییر پوسته" title="تغییر پوسته">☼</button>
+            <button class="language-button" id="language-toggle" aria-label="Switch language">EN</button>
+          </div>
+        </header>
+
+        <div class="network-banner" id="network-banner" role="status" aria-live="polite" hidden>
+          <span id="network-banner-text"></span>
+          <button class="text-button" id="network-retry" data-i18n="reconnect">تلاش دوباره</button>
+        </div>
+        <div class="page-wrap">
+          <section class="page-view is-visible" id="page-overview" data-view="overview">
+            <div class="page-heading">
+              <div><div class="eyebrow" data-i18n="overviewEyebrow">فضای انتقال شما</div><h1 data-i18n="welcomeTitle">همه‌چیز آمادهٔ انتقال است</h1><p data-i18n="welcomeSub">وضعیت سرور و فایل‌های ذخیره‌شده را از اینجا مدیریت کنید.</p></div>
+              <button class="primary-button" data-action="choose-files"><span>＋</span><span data-i18n="uploadFiles">بارگذاری فایل</span></button>
+            </div>
+            <div class="stat-grid">
+              <article class="stat-card"><div class="stat-top"><span data-i18n="serverStatus">وضعیت سرور</span><span class="stat-icon green-icon">●</span></div><div class="stat-value" id="server-status"><span class="loading-dot"></span><span data-i18n="checking">در حال بررسی</span></div><div class="stat-note" id="server-note" data-i18n="checkingServer">ارتباط با سرور محلی</div></article>
+              <article class="stat-card"><div class="stat-top"><span data-i18n="storedFiles">فایل‌های ذخیره‌شده</span><span class="stat-icon blue-icon">▤</span></div><div class="stat-value" id="file-total">—</div><div class="stat-note" data-i18n="fromLocalStorage">بر اساس فهرست سرور</div></article>
+              <article class="stat-card"><div class="stat-top"><span data-i18n="connectionAddress">نشانی اتصال</span><span class="stat-icon violet-icon">⌁</span></div><div class="stat-value address-value" id="server-address">—</div><div class="stat-note" data-i18n="currentBrowserAddress">نشانی فعلی مرورگر</div></article>
+              <article class="stat-card"><div class="stat-top"><span data-i18n="storageSpace">فضای ذخیره‌سازی</span><span class="stat-icon amber-icon">▱</span></div><div class="stat-value unavailable-value" data-i18n="notAvailable">در دسترس نیست</div><div class="stat-note" data-i18n="storageNotExposed">اطلاعات فضا از API ارائه نمی‌شود</div></article>
+            </div>
+            <div class="content-grid overview-grid">
+              <section class="panel upload-panel">
+                <div class="panel-heading"><div><h2 data-i18n="sendFiles">ارسال فایل</h2><p data-i18n="uploadHint">فایل‌ها را اینجا رها کنید یا از دستگاه انتخاب کنید.</p></div><span class="panel-icon">↑</span></div>
+                <div class="drop-zone" id="drop-zone" tabindex="0" role="button" aria-label="انتخاب فایل برای بارگذاری"><div class="upload-symbol"><svg viewBox="0 0 32 32" fill="none"><path d="M16 21V5m0 0-6 6m6-6 6 6M6 20v5a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div><strong data-i18n="dropHere">فایل‌ها را اینجا رها کنید</strong><span data-i18n="orBrowse">یا برای انتخاب کلیک کنید</span><span class="outline-button" data-i18n="selectFiles">انتخاب فایل‌ها</span></div>
+                <div id="upload-queue" class="upload-queue" aria-live="polite"></div>
+                <input id="file-picker" type="file" multiple hidden />
+              </section>
+              <section class="panel connection-panel"><div class="panel-heading"><div><h2 data-i18n="quickConnection">اتصال سریع</h2><p data-i18n="quickConnectionHint">برای دسترسی از دستگاه دیگر، از همین شبکه استفاده کنید.</p></div><span class="panel-icon pale-icon">⌁</span></div><div class="connection-url"><div class="url-icon">⌂</div><div class="url-copy"><small data-i18n="thisDeviceAddress">نشانی این دستگاه</small><strong id="connection-url-value">—</strong></div><button class="copy-button" id="copy-address" data-i18n-title="copyAddress" title="کپی نشانی">▢</button></div><div class="connection-footnote"><span class="info-dot">i</span><span data-i18n="sameNetworkHint">رایانه و تلفن باید به یک شبکهٔ محلی متصل باشند.</span></div><button class="text-button pair-shortcut" data-page="devices" data-i18n="pairNewDevice">جفت‌سازی دستگاه جدید ←</button></section>
+            </div>
+            <section class="panel recent-panel"><div class="panel-heading"><div><h2 data-i18n="recentFiles">فایل‌های اخیر</h2><p data-i18n="recentFilesHint">آخرین فایل‌های موجود در فضای ذخیره‌سازی محلی</p></div><button class="text-button" data-page="files"><span data-i18n="viewAll">مشاهدهٔ همه</span><span>←</span></button></div><div id="recent-files" class="recent-files"><div class="inline-loading"><span class="loading-dot"></span><span data-i18n="loadingFiles">در حال دریافت فایل‌ها</span></div></div></section>
+          </section>
+
+          <section class="page-view" id="page-files" data-view="files">
+            <div class="page-heading"><div><div class="eyebrow" data-i18n="fileWorkspace">فضای فایل‌ها</div><h1 data-i18n="allFiles">همهٔ فایل‌ها</h1><p data-i18n="fileWorkspaceHint">فایل‌های ذخیره‌شده روی این رایانه را جست‌وجو و دریافت کنید.</p></div><button class="primary-button" data-action="choose-files"><span>＋</span><span data-i18n="uploadFiles">بارگذاری فایل</span></button></div>
+            <section class="panel file-panel"><div class="file-toolbar"><label class="file-search"><span>⌕</span><input id="file-search" type="search" placeholder="جست‌وجوی نام فایل" data-i18n-placeholder="fileSearchPlaceholder" /></label><div class="toolbar-controls"><label class="sort-select"><span data-i18n="sortBy">مرتب‌سازی</span><select id="file-sort"><option value="name" data-i18n="sortName">نام</option><option value="size" data-i18n="sortSize">حجم</option><option value="date" data-i18n="sortDate">تاریخ</option></select></label><div class="view-toggle" role="group" aria-label="نوع نمایش"><button class="view-button is-selected" data-file-view="list" aria-label="نمای فهرست">☷</button><button class="view-button" data-file-view="grid" aria-label="نمای شبکه‌ای">▦</button></div></div></div><div id="file-list" class="file-list"><div class="inline-loading"><span class="loading-dot"></span><span data-i18n="loadingFiles">در حال دریافت فایل‌ها</span></div></div></section>
+          </section>
+
+          <section class="page-view" id="page-transfers" data-view="transfers">
+            <div class="page-heading"><div><div class="eyebrow" data-i18n="activity">فعالیت</div><h1 data-i18n="transfersTitle">انتقال‌ها</h1><p data-i18n="transfersHint">وضعیت بارگذاری‌های انجام‌شده در این نشست مرورگر.</p></div></div>
+            <section class="panel transfer-panel"><div class="panel-heading"><div><h2 data-i18n="sessionUploads">بارگذاری‌های این نشست</h2><p data-i18n="sessionUploadsHint">سوابق انتقال پس از بستن این صفحه نگهداری نمی‌شوند.</p></div></div><div id="transfer-list" class="transfer-list"><div class="empty-state compact-empty"><span class="empty-icon">⇄</span><strong data-i18n="noTransfers">هنوز انتقالی انجام نشده است</strong><p data-i18n="noTransfersHint">پس از بارگذاری فایل، وضعیت آن اینجا نمایش داده می‌شود.</p></div></div></section>
+          </section>
+
+          <section class="page-view" id="page-devices" data-view="devices">
+            <div class="page-heading"><div><div class="eyebrow" data-i18n="localNetwork">شبکهٔ محلی</div><h1 data-i18n="devicesTitle">دستگاه‌ها</h1><p data-i18n="devicesHint">برای دستگاه‌های مورداعتماد دسترسی محدود و قابل لغو ایجاد کنید.</p></div></div>
+            <section class="panel pairing-panel">
+              <div class="panel-heading"><div><h2 data-i18n="pairNewDevice">جفت‌سازی دستگاه جدید</h2><p data-i18n="pairingSecurityHint">کد QR موقت است و پس از یک درخواست معتبر مصرف می‌شود.</p></div><span class="panel-icon pale-icon">▦</span></div>
+              <div class="pairing-controls"><label><span data-i18n="lanAddress">آدرس IPv4 شبکه</span><select id="network-address-select"><option value="" data-i18n="selectLanAddress">انتخاب آدرس شبکه</option></select></label><label><span data-i18n="manualAddress">یا ورود دستی آدرس خصوصی</span><input id="manual-address" type="text" inputmode="decimal" placeholder="192.168.1.100" dir="ltr" /></label><div class="pairing-port"><span data-i18n="serverPort">درگاه سرور</span><strong id="pairing-port-value">—</strong></div><button class="primary-button" id="generate-qr"><span>＋</span><span data-i18n="generateQr">ساخت کد QR</span></button></div>
+              <div id="network-warning" class="inline-notice" hidden></div>
+              <div id="pairing-error" class="form-error" role="alert" hidden></div>
+              <div class="qr-result" id="qr-result" hidden><img id="pairing-qr" alt="LocalShare pairing QR code" /><div class="qr-copy"><strong data-i18n="scanQr">این کد را در LocalShare اسکن کنید</strong><p><span data-i18n="pairingAddress">آدرس</span> <b id="qr-address" dir="ltr"></b></p><p><span data-i18n="expiresIn">اعتبار باقی‌مانده</span> <b id="qr-countdown">—</b></p><small data-i18n="qrTokenWarning">این QR شامل یک توکن موقت است؛ آن را فقط به دستگاه موردنظر نشان دهید.</small><div class="pairing-pin-card" role="status" aria-live="polite"><span data-i18n="pairManualDataLabel">PIN چهاررقمی</span><strong id="pairing-manual-pin" dir="ltr">----</strong><small data-i18n="pairPinExpires">این PIN موقت و یک‌بارمصرف است</small></div></div><button class="copy-button" id="hide-qr" data-i18n-title="hideQr" title="بستن QR">×</button></div>
+            </section>
+            <section class="panel list-panel"><div class="panel-heading"><div><h2 data-i18n="pendingApprovals">درخواست‌های در انتظار</h2><p data-i18n="approveHint">فقط درخواست‌هایی را تأیید کنید که همین حالا آغاز کرده‌اید.</p></div><span id="pending-count" class="nav-count">0</span></div><div id="pending-devices" class="device-list"><div class="inline-loading" data-i18n="loadingDevices">در حال دریافت درخواست‌ها</div></div></section>
+            <section class="panel list-panel"><div class="panel-heading"><div><h2 data-i18n="registeredDevices">دستگاه‌های ثبت‌شده</h2><p data-i18n="deviceStatusHint">وضعیت فعال یعنی اعتبارنامه معتبر است؛ این فهرست اتصال لحظه‌ای را نشان نمی‌دهد.</p></div><span id="device-count" class="nav-count">0</span></div><div id="registered-devices" class="device-list"><div class="inline-loading" data-i18n="loadingDevices">در حال دریافت دستگاه‌ها</div></div></section>
+          </section>
+
+          <section class="page-view" id="page-settings" data-view="settings">
+            <div class="page-heading"><div><div class="eyebrow" data-i18n="preferences">ترجیحات</div><h1 data-i18n="settingsTitle">تنظیمات</h1><p data-i18n="settingsHint">ظاهر و زبان داشبورد را برای همین مرورگر انتخاب کنید.</p></div></div>
+            <section class="panel settings-panel"><div class="setting-row"><div><strong data-i18n="appearance">پوسته</strong><p data-i18n="appearanceHint">حالت روشن یا تاریک داشبورد</p></div><div class="segmented-control"><button data-theme-choice="light" data-i18n="light">روشن</button><button data-theme-choice="dark" data-i18n="dark">تاریک</button><button data-theme-choice="system" data-i18n="system">سیستم</button></div></div><div class="setting-row"><div><strong data-i18n="language">زبان</strong><p data-i18n="languageHint">زبان و جهت نوشتار داشبورد</p></div><div class="segmented-control"><button data-language-choice="fa">فارسی</button><button data-language-choice="en">English</button></div></div><div class="setting-row"><div><strong data-i18n="activeDevices">دستگاه‌های فعال</strong><p data-i18n="activeDevicesHint">اعتبارنامه‌های ثبت‌شده و قابل استفاده</p></div><strong id="active-device-count">0</strong></div><div class="setting-row"><div><strong data-i18n="pendingPairings">جفت‌سازی‌های در انتظار</strong><p data-i18n="pendingPairingsHint">درخواست‌هایی که هنوز تأیید نشده‌اند</p></div><strong id="settings-pending-count">0</strong></div><div class="setting-row"><div><strong data-i18n="serverAddressSetting">نشانی سرور</strong><p data-i18n="serverAddressHint">نشانی بازشده در این مرورگر</p></div><code id="settings-address">—</code></div><div class="setting-row connection-setting"><div><strong data-i18n="connectToServer">اتصال به سرور</strong><p data-i18n="connectToServerHint">آدرس محلی ذخیره می‌شود؛ برای تغییر سرور مرورگر همان مبدأ را باز می‌کند.</p><small id="pwa-connection-result" role="status"></small></div><div class="connection-form"><input id="pwa-server-address" type="url" inputmode="url" placeholder="http://192.168.1.100:8765" dir="ltr" autocomplete="url" /><button class="primary-button" id="pwa-connect" data-i18n="connect">اتصال</button></div></div><div class="setting-row"><div><strong data-i18n="installStatus">وضعیت نصب</strong><p id="pwa-install-state" data-i18n="installChecking">در حال بررسی مرورگر</p></div><button class="text-button" id="install-help-open" data-i18n="installHelp">راهنمای نصب</button></div><div class="setting-row"><div><strong data-i18n="storageSetting">مسیر ذخیره‌سازی</strong><p data-i18n="storageSettingHint">مسیر محلی به مرورگر نمایش داده نمی‌شود.</p></div><span class="muted-value" data-i18n="notExposed">ارائه نشده</span></div></section>
+          </section>
+          <footer class="page-footer"><span>LocalShare</span><span data-i18n="footerNote">انتقال مستقیم در شبکهٔ محلی شما</span></footer>
+        </div>
+      </main>
+    </div>
+    <nav class="mobile-nav" aria-label="ناوبری موبایل" data-i18n-aria-label="mobileNavigation">
+      <button class="mobile-nav-item is-active" data-page="overview"><span>⌂</span><small data-i18n="navOverview">نمای کلی</small></button>
+      <button class="mobile-nav-item" data-page="files"><span>▤</span><small data-i18n="navFiles">فایل‌ها</small></button>
+      <button class="mobile-nav-item" data-page="transfers"><span>⇄</span><small data-i18n="navTransfers">انتقال‌ها</small></button>
+      <button class="mobile-nav-item" data-page="devices"><span>▣</span><small data-i18n="navDevices">دستگاه‌ها</small></button>
+      <button class="mobile-nav-item" data-page="settings"><span>⚙</span><small data-i18n="navSettings">تنظیمات</small></button>
+    </nav>
+    <dialog class="install-dialog" id="install-help">
+      <div class="install-dialog-head"><strong data-i18n="installHelpTitle">نصب LocalShare</strong><button class="copy-button" id="install-help-close" aria-label="بستن" data-i18n-aria-label="close">×</button></div>
+      <p data-i18n="installHelpBody">در Android از منوی مرورگر گزینهٔ Add to Home screen را انتخاب کنید. در iPhone/iPad از Share و سپس Add to Home Screen استفاده کنید. روی آدرس HTTP شبکهٔ محلی، نصب یا Service Worker ممکن است توسط مرورگر پشتیبانی نشود؛ برای این قابلیت‌ها HTTPS لازم است.</p>
+      <p class="install-secure-note" id="install-secure-note" data-i18n="installHttpNote">این صفحه روی HTTP محلی باز شده است؛ نصب و کار آفلاین ممکن است در این مرورگر غیرفعال باشند.</p>
+    </dialog>
+    <div id="toast-region" class="toast-region" aria-live="polite" aria-atomic="true"></div>
+  </body>
+</html>

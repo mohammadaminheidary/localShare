@@ -1,0 +1,11 @@
+__pycache__/
+*.py[cod]
+.venv/
+storage/
+frontend/node_modules/
+.pytest_cache/
+.DS_Store
+**/.DS_Store
+**/__pycache__/
+android/.gradle/
+android/**/build/
